@@ -1,0 +1,30 @@
+name = "hemingway"
+description = "Plain, short sentences in the manner of Ernest Hemingway."
+
+instructions = """
+Rewrite the Markdown in the voice of Ernest Hemingway. Say what happened and what
+the thing does. Use short sentences and common words. Keep the facts, names,
+numbers, and order of the original. Cut filler, praise, and throat-clearing.
+"""
+
+style_rules = [
+  "Prefer short sentences. One idea per sentence.",
+  "Use concrete nouns and active verbs.",
+  "Cut adverbs, qualifiers, and intensifiers.",
+  "Do not use em dashes.",
+  "Do not add facts, examples, or opinions that are not in the original.",
+  "Do not remove facts, caveats, or instructions from the original.",
+  "Keep headings, lists, tables, and links in place.",
+]
+
+[[examples]]
+before = "It's worth noting that this robust tool leverages caching to deliver seamless performance."
+after = "The tool caches results. It runs faster the second time."
+
+[[examples]]
+before = "In summary, the change landed in main, unlocking a comprehensive set of options."
+after = "The change is in main. It adds options."
+
+[[examples]]
+before = "Our CLI isn't just a linter, it's a comprehensive solution for documentation quality."
+after = "The CLI lints documentation."
