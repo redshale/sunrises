@@ -49,7 +49,10 @@ def stub(monkeypatch):
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             state.requests.append(body)
             reply = state.replies.pop(0)
-            data = json.dumps({"choices": [{"message": {"content": reply}}]}).encode()
+            choice = {"message": {"content": reply}}
+            if isinstance(reply, tuple):
+                choice = {"message": {"content": reply[0]}, "finish_reason": reply[1]}
+            data = json.dumps({"choices": [choice]}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(data)))
@@ -284,4 +287,34 @@ def test_heading_text_unchanged(stub, doc, original, rewritten):
     stub.replies = [rewritten]
     assert main(["rewrite", "doc.md"]) == 0
     assert doc.read_text() == rewritten
+    assert len(stub.requests) == 1
+
+
+@pytest.mark.parametrize("partial", [GOOD, None])
+def test_truncated_reply_does_not_write_file(stub, doc, capsys, partial):
+    stub.replies = [(partial, "length"), (partial, "length")]
+    assert main(["rewrite", "doc.md"]) == 1
+    assert doc.read_text() == ORIGINAL
+    err = capsys.readouterr().err
+    reason = "model reply was truncated (finish_reason=length)"
+    assert "attempt 1 failed" in err and "attempt 2 failed" in err
+    assert reason in err
+    assert "no output written" in err
+    assert len(stub.requests) == 2
+    assert reason in stub.requests[1]["messages"][1]["content"]
+
+
+def test_truncated_reply_retry_succeeds(stub, doc):
+    stub.replies = [(GOOD, "length"), (GOOD, "stop")]
+    assert main(["rewrite", "doc.md"]) == 0
+    assert doc.read_text() == GOOD
+    assert len(stub.requests) == 2
+    assert "finish_reason=length" in stub.requests[1]["messages"][1]["content"]
+
+
+@pytest.mark.parametrize("reason", ["stop", None])
+def test_complete_reply_is_written(stub, doc, reason):
+    stub.replies = [(GOOD, reason)]
+    assert main(["rewrite", "doc.md"]) == 0
+    assert doc.read_text() == GOOD
     assert len(stub.requests) == 1

@@ -22,6 +22,12 @@ class ModelError(Exception):
     pass
 
 
+class TruncatedReply(ModelError):
+    def __init__(self, message: str, content: str = ""):
+        super().__init__(message)
+        self.content = content
+
+
 def _urls(text: str) -> Counter[str]:
     urls: Counter[str] = Counter()
     for m in re.finditer(r"!?\[[^\]\n]*\]\(\s*<?([^\s)>]+)", text):
@@ -111,7 +117,15 @@ def call_model(
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-        content = data["choices"][0]["message"]["content"]
+        choice = data["choices"][0]
+        if choice.get("finish_reason") == "length":
+            message = choice.get("message")
+            partial = message.get("content") if isinstance(message, dict) else None
+            raise TruncatedReply(
+                "model reply was truncated (finish_reason=length)",
+                partial if isinstance(partial, str) else "",
+            )
+        content = choice["message"]["content"]
     except urllib.error.HTTPError as e:
         raise ModelError(f"model endpoint returned HTTP {e.code}") from e
     except (urllib.error.URLError, TimeoutError, OSError) as e:
@@ -136,9 +150,14 @@ def rewrite_with(original: str, voice: Voice, config: Config, generate) -> tuple
     attempts = []
     feedback = None
     for _ in range(2):
-        raw = generate(prompt, feedback)
-        candidate = strip_wrapper(raw, original)
-        reasons = guard(original, candidate, config)
+        try:
+            raw = generate(prompt, feedback)
+        except TruncatedReply as e:
+            candidate = strip_wrapper(e.content, original)
+            reasons = [str(e)]
+        else:
+            candidate = strip_wrapper(raw, original)
+            reasons = guard(original, candidate, config)
         attempts.append(reasons)
         if not reasons:
             return candidate, attempts

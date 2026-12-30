@@ -1,6 +1,9 @@
 import asyncio
 from types import SimpleNamespace
 
+import pytest
+from mcp.types import CreateMessageResult, TextContent
+
 from sunrises import mcp_server as m
 
 
@@ -64,3 +67,41 @@ def test_rewrite_sampling_retries_then_fails():
     assert result["status"] == "failed"
     assert len(ctx.calls) == 2
     assert len(ctx.calls[1]) == 2
+
+
+def sampling_results(*replies):
+    calls = []
+
+    async def create_message(messages, **kwargs):
+        calls.append(messages)
+        text, reason = replies[len(calls) - 1]
+        return CreateMessageResult(
+            role="assistant",
+            content=TextContent(type="text", text=text),
+            model="stub",
+            stopReason=reason,
+        )
+
+    ctx = SimpleNamespace(session=SimpleNamespace(create_message=create_message))
+    return ctx, calls
+
+
+@pytest.mark.parametrize("second", ["maxTokens", "endTurn"])
+def test_rewrite_sampling_rejects_truncated_reply(second):
+    ctx, calls = sampling_results(("Short text.", "maxTokens"), ("Short text.", second))
+    result = run(m.rewrite_markdown("Some longer text.", ctx=ctx))
+    reason = "model reply was truncated (stopReason=maxTokens)"
+    assert len(calls) == 2
+    assert reason in calls[1][1].content.text
+    if second == "maxTokens":
+        assert result == {"status": "failed", "attempts": [[reason], [reason]]}
+    else:
+        assert result == {"status": "ok", "text": "Short text.", "attempts": 2}
+
+
+@pytest.mark.parametrize("reason", ["endTurn", "stopSequence", None])
+def test_rewrite_sampling_accepts_complete_reply(reason):
+    ctx, calls = sampling_results(("Short text.", reason))
+    result = run(m.rewrite_markdown("Some longer text.", ctx=ctx))
+    assert result == {"status": "ok", "text": "Short text.", "attempts": 1}
+    assert len(calls) == 1

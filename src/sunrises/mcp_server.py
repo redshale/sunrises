@@ -8,7 +8,7 @@ from mcp.types import SamplingMessage, TextContent
 from .config import load_config
 from .document import parse
 from .fixer import fix_text
-from .rewrite import feedback_message, guard, strip_wrapper
+from .rewrite import TruncatedReply, feedback_message, guard, strip_wrapper
 from .rules import check, score
 from .voices import build_prompt, load_voice
 
@@ -57,7 +57,13 @@ async def _sample(ctx: Context, prompt: str, feedback: str | None) -> str:
     if feedback:
         messages.append(SamplingMessage(role="user", content=TextContent(type="text", text=feedback)))
     result = await ctx.session.create_message(messages, max_tokens=8192, temperature=0)
-    if getattr(result.content, "type", None) != "text":
+    is_text = getattr(result.content, "type", None) == "text"
+    if getattr(result, "stopReason", None) == "maxTokens":
+        raise TruncatedReply(
+            "model reply was truncated (stopReason=maxTokens)",
+            result.content.text if is_text else "",
+        )
+    if not is_text:
         raise ValueError("sampling returned non-text content")
     return result.content.text
 
@@ -76,6 +82,12 @@ async def rewrite_markdown(text: str, voice: str = "hemingway", ctx: Context = N
     for _ in range(2):
         try:
             raw = await _sample(ctx, prompt, feedback)
+        except TruncatedReply as e:
+            candidate = strip_wrapper(e.content, text)
+            reasons = [str(e)]
+            attempts.append(reasons)
+            feedback = feedback_message(candidate, reasons)
+            continue
         except Exception as e:  # client lacks sampling or the request failed
             return {
                 "status": "prompt",

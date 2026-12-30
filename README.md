@@ -78,7 +78,9 @@ A voice is a TOML file with instructions, style rules, and before-and-after exam
 
 The timeout is 120 seconds by default and can be changed with `--timeout`.
 
-After the model replies, sunrises rejects an empty reply and checks that these are unchanged: fenced and indented code blocks, inline code, URLs and link targets, numbers, headings, and front matter. Digits in raw commit SHAs that the rewrite removes from prose are excluded from the number check. It also checks that the reply has no findings from the sha, banned, contrast, or filler rules. If a check fails, it retries once with the reasons appended. If the retry also fails, it prints the reasons, exits 1, and leaves the file unchanged.
+After the model replies, sunrises rejects an empty or truncated reply and checks that these are unchanged: fenced and indented code blocks, inline code, URLs and link targets, numbers, heading levels and text, and front matter. Digits in raw commit SHAs that the rewrite removes from prose are excluded from the number check. It also checks that the reply has no findings from the sha, banned, contrast, or filler rules. If a check fails, it retries once with the reasons appended. If the retry also fails, it prints the reasons, exits 1, and leaves the file unchanged.
+
+These checks cannot detect a change in meaning. Review the diff before keeping a rewrite.
 
 ## MCP server
 
