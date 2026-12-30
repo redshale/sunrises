@@ -171,3 +171,48 @@ def test_custom_voice_file(doc, tmp_path, capsys):
 
 def test_unknown_voice(doc, capsys):
     assert main(["prompt", "--voice", "nope", "doc.md"]) == 2
+
+
+def test_rewrite_can_remove_raw_commit_shas(stub, doc):
+    original = f"The fix is in 3f2a9c1. It reads 3 files.\n\nKeep {BT}abc1234{BT} in the code.\n"
+    rewritten = f"It reads 3 files.\n\nKeep {BT}abc1234{BT} in the code.\n"
+    doc.write_text(original)
+    stub.replies = [rewritten]
+    assert main(["rewrite", "doc.md"]) == 0
+    assert doc.read_text() == rewritten
+    assert len(stub.requests) == 1
+
+
+def test_sha_removal_does_not_allow_other_number_changes():
+    from sunrises.config import Config
+    from sunrises.rewrite import guard
+
+    assert guard("See 3f2a9c1 for 3 files.\n", "See 4 files.\n", Config()) == ["numbers changed"]
+    assert guard(
+        f"See {BT}3f2a9c1{BT} and 3f2a9c1.\n",
+        f"See {BT}abc1234{BT}.\n",
+        Config(),
+    ) == ["inline code changed", "numbers changed"]
+    assert guard("See 3f2a9c1.\n", "See this.\n", Config(disable=["sha"])) == ["numbers changed"]
+
+
+@pytest.mark.parametrize("reply", ["", " \n\t"])
+def test_empty_rewrite_does_not_overwrite_file(stub, doc, capsys, reply):
+    original = "The tool reads files.\n"
+    doc.write_text(original)
+    stub.replies = [reply, reply]
+    assert main(["rewrite", "doc.md"]) == 1
+    assert doc.read_text() == original
+    assert "empty rewrite" in capsys.readouterr().err
+
+
+def test_prompt_requests_removal_of_prose_shas_only():
+    from sunrises.config import Config
+    from sunrises.voices import build_prompt, load_voice
+
+    voice = load_voice()
+    text = f"See 3f2a9c1 and {BT}abc1234{BT}.\n"
+    marker = "- Remove these raw git commit SHAs from the prose:"
+    assert marker + " 3f2a9c1.\n" in build_prompt(text, voice, Config())
+    assert marker not in build_prompt(text, voice, Config(disable=["sha"]))
+    assert marker not in build_prompt(f"See {BT}abc1234{BT}.\n", voice, Config())

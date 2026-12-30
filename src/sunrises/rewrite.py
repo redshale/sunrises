@@ -39,17 +39,28 @@ def _inline_code(doc) -> Counter[str]:
     return Counter(doc.text[s:e].strip() for b in doc.blocks for s, e in b.code)
 
 
+def _numbers(text: str, doc, config: Config) -> Counter[str]:
+    # Raw commit SHAs in prose are removed by a rewrite; ignore their digits.
+    chars = list(text)
+    for f in check(doc, config):
+        if f.rule == "sha":
+            chars[f.start : f.end] = " " * (f.end - f.start)
+    return Counter(re.findall(r"\d+(?:\.\d+)*", "".join(chars)))
+
+
 def guard(original: str, rewritten: str, config: Config) -> list[str]:
     """Return reasons the rewrite is unacceptable. Empty means it passed."""
     a, b = parse(original), parse(rewritten)
     reasons = []
+    if original.strip() and not rewritten.strip():
+        return ["empty rewrite"]
     if Counter(a.code_blocks) != Counter(b.code_blocks):
         reasons.append("code blocks changed")
     if _inline_code(a) != _inline_code(b):
         reasons.append("inline code changed")
     if _urls(original) != _urls(rewritten):
         reasons.append("URLs or link targets changed")
-    if Counter(re.findall(r"\d+(?:\.\d+)*", original)) != Counter(re.findall(r"\d+(?:\.\d+)*", rewritten)):
+    if _numbers(original, a, config) != _numbers(rewritten, b, config):
         reasons.append("numbers changed")
     if a.headings != b.headings:
         reasons.append("headings changed")
@@ -118,7 +129,7 @@ def feedback_message(previous: str, reasons: list[str]) -> str:
 
 def rewrite_with(original: str, voice: Voice, config: Config, generate) -> tuple[str | None, list]:
     """Call generate(prompt, feedback) up to twice. Returns (text or None, attempts)."""
-    prompt = build_prompt(original, voice)
+    prompt = build_prompt(original, voice, config)
     attempts = []
     feedback = None
     for _ in range(2):

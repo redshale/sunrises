@@ -7,6 +7,10 @@ from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 
+from .config import Config
+from .document import parse
+from .rules import check
+
 if sys.version_info >= (3, 11):
     import tomllib
 else:  # pragma: no cover
@@ -70,7 +74,7 @@ Preservation rules:
 """
 
 
-def build_prompt(text: str, voice: Voice) -> str:
+def build_prompt(text: str, voice: Voice, config: Config | None = None) -> str:
     parts = [f"Voice: {voice.name}", "", voice.instructions, "", "Style rules:"]
     parts += [f"- {r}" for r in voice.style_rules]
     if voice.examples:
@@ -78,5 +82,10 @@ def build_prompt(text: str, voice: Voice) -> str:
         for before, after in voice.examples:
             parts += [f"Before: {before}", f"After: {after}", ""]
         parts.pop()
-    parts += ["", PRESERVE.strip(), "", "Markdown to rewrite:", "", text.rstrip("\n")]
+    preserve = PRESERVE.strip()
+    shas = [f for f in check(parse(text), config or Config()) if f.rule == "sha"]
+    if shas:
+        names = ", ".join(dict.fromkeys(text[f.start : f.end] for f in shas))
+        preserve += f"\n- Remove these raw git commit SHAs from the prose: {names}."
+    parts += ["", preserve, "", "Markdown to rewrite:", "", text.rstrip("\n")]
     return "\n".join(parts) + "\n"

@@ -122,7 +122,7 @@ def _voice(args):
 
 def cmd_prompt(args, config: Config) -> int:
     path = _one_input(args.files)
-    sys.stdout.write(build_prompt(_read(path), _voice(args)))
+    sys.stdout.write(build_prompt(_read(path), _voice(args), config))
     return 0
 
 

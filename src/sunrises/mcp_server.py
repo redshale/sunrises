@@ -70,7 +70,7 @@ async def rewrite_markdown(text: str, voice: str = "hemingway", ctx: Context = N
     """
     config = load_config()
     v = load_voice(voice)
-    prompt = build_prompt(text, v)
+    prompt = build_prompt(text, v, config)
     attempts: list[list[str]] = []
     feedback = None
     for _ in range(2):
