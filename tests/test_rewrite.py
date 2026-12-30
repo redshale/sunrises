@@ -216,3 +216,72 @@ def test_prompt_requests_removal_of_prose_shas_only():
     assert marker + " 3f2a9c1.\n" in build_prompt(text, voice, Config())
     assert marker not in build_prompt(text, voice, Config(disable=["sha"]))
     assert marker not in build_prompt(f"See {BT}abc1234{BT}.\n", voice, Config())
+
+
+def test_heading_text_change_detected(stub, doc, capsys):
+    original = """# Tool
+
+## Install
+
+Use it.
+"""
+    changed = original.replace("## Install", "## Setup")
+    doc.write_text(original)
+    stub.replies = [changed, changed]
+    assert main(["rewrite", "doc.md"]) == 1
+    assert doc.read_text() == original
+    err = capsys.readouterr().err
+    assert "heading 2 text changed: 'Install' -> 'Setup'" in err
+    assert len(stub.requests) == 2
+
+
+@pytest.mark.parametrize(
+    "original,rewritten",
+    [
+        (
+            """# Tool
+
+## Usage
+
+Use it.
+""",
+            """#   Tool   #
+
+##  Usage
+
+Run it.
+""",
+        ),
+        (
+            """Tool
+====
+
+Use it.
+""",
+            """# Tool
+
+Run it.
+""",
+        ),
+        (
+            f"""> # Tool
+
+{BT * 3}
+# Old
+{BT * 3}
+""",
+            f"""> # Tool
+
+{BT * 3}
+# Old
+{BT * 3}
+""",
+        ),
+    ],
+)
+def test_heading_text_unchanged(stub, doc, original, rewritten):
+    doc.write_text(original)
+    stub.replies = [rewritten]
+    assert main(["rewrite", "doc.md"]) == 0
+    assert doc.read_text() == rewritten
+    assert len(stub.requests) == 1

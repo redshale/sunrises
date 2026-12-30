@@ -43,6 +43,7 @@ class Document:
     headings: list[int]
     lists: list[list[int]]  # offsets of the first content char of each item
     line_starts: list[int]
+    heading_texts: list[str] = field(default_factory=list)
 
     def line_col(self, offset: int) -> tuple[int, int]:
         line = bisect_right(self.line_starts, offset) - 1
@@ -239,6 +240,7 @@ def parse(text: str) -> Document:
     blocks: list[Block] = []
     code_blocks: list[str] = []
     headings: list[int] = []
+    heading_texts: list[str] = []
     lists: list[list[int]] = []
     stack: list[tuple[str, list[int]]] = []
     kind = "paragraph"
@@ -246,7 +248,7 @@ def parse(text: str) -> Document:
     in_item = False
     seen_rows: set[tuple[int, int]] = set()
 
-    for tok in tokens:
+    for i, tok in enumerate(tokens):
         if tok.type in _SKIP_BLOCKS:
             code_blocks.append(tok.content)
         elif tok.type in ("bullet_list_open", "ordered_list_open"):
@@ -258,6 +260,7 @@ def parse(text: str) -> Document:
         elif tok.type == "heading_open":
             kind, level = "heading", int(tok.tag[1])
             headings.append(level)
+            heading_texts.append(tokens[i + 1].content.strip())
         elif tok.type == "paragraph_open":
             kind = "paragraph"
         elif tok.type == "inline" and tok.map:
@@ -283,4 +286,4 @@ def parse(text: str) -> Document:
         elif tok.type in ("th_open", "td_open"):
             kind = "cell"
 
-    return Document(text, blocks, code_blocks, headings, lists, starts)
+    return Document(text, blocks, code_blocks, headings, lists, starts, heading_texts)

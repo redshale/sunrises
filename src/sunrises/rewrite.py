@@ -64,6 +64,9 @@ def guard(original: str, rewritten: str, config: Config) -> list[str]:
         reasons.append("numbers changed")
     if a.headings != b.headings:
         reasons.append("headings changed")
+    for i, (before, after) in enumerate(zip(a.heading_texts, b.heading_texts, strict=False), 1):
+        if before != after:
+            reasons.append(f"heading {i} text changed: {before!r} -> {after!r}")
     fa, fb = _front_matter_end(original), _front_matter_end(rewritten)
     if original[:fa] != rewritten[:fb]:
         reasons.append("front matter changed")

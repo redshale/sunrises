@@ -67,7 +67,7 @@ Preservation rules:
 - Copy every inline code span exactly.
 - Copy every URL and link target exactly, and keep every link.
 - Keep every number exactly as written.
-- Keep the same headings, in the same order and at the same levels.
+- Keep the same headings, in the same order and at the same levels, with the same text.
 - Keep YAML front matter unchanged.
 - Return only the rewritten Markdown, with no preamble and no surrounding code fence.
 - The result must not contain the phrases or constructions that sunrises check flags.
