@@ -22,7 +22,7 @@ Python 3.10 or later.
 
     README.md:12:5 banned banned phrase 'delve'
 
-Exit codes: 0 for no findings, 1 for findings, 2 for a usage or IO error. Each file also gets a slop score, the number of findings per 100 prose words, printed to stderr. With `--max-score N`, the exit code is 1 only when a file's score is above N, which suits a CI gate.
+Exit codes: 0 for no findings, 1 for findings, 2 for a usage or IO error. Each file also gets a slop score, the number of findings per 100 prose words, printed to stderr. With `--max-score N`, the exit code is 1 only when a file's score is above N.
 
     sunrises fix --check README.md   # show what would change
     sunrises fix README.md           # edit in place
@@ -87,6 +87,15 @@ After the model replies, sunrises checks that these are unchanged: fenced and in
 - `lint_markdown(text)` returns findings and the score.
 - `fix_markdown(text)` returns the fixed text and the remaining findings.
 - `rewrite_markdown(text, voice="hemingway")` asks the client's own model to rewrite through MCP sampling, and applies the same checks as `rewrite`. If the client does not support sampling, it returns the prompt from `prompt` with an instruction to rewrite the text and verify it with `lint_markdown`.
+
+## Development
+
+From the repository root, install the package and run the tests and lint checks locally:
+
+    pip install -e '.[mcp]' pytest ruff
+    pytest
+    ruff check .
+    ruff format --check .
 
 ## License
 
