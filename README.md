@@ -4,6 +4,45 @@ sunrises lints, fixes, and rewrites Markdown to remove AI-speak from prose. The 
 
 It parses each file with markdown-it-py and checks prose only. Fenced and indented code, inline code, URLs, autolinks, link targets, HTML blocks, and YAML front matter are skipped.
 
+## Example
+
+A pull request description written by an agent, saved as `pr.md`:
+
+```markdown
+## Summary
+
+Great question! This PR delivers a robust, seamless, and comprehensive overhaul of the retry logic. It's worth noting that the change landed in 3f2a9c1 and leverages exponential backoff to unlock better reliability. The goal isn't just fewer errors, it's a better experience for everyone. Ultimately, this sets us up for success.
+
+Run `make test` to verify. Retries stop after 5 attempts.
+```
+
+`sunrises check pr.md` reports 10 findings in 60 prose words, a score of 16.67:
+
+```text
+pr.md:3:1 filler filler 'Great question'
+pr.md:3:36 triad rule-of-three list 'robust, seamless, and comprehensive'
+pr.md:3:36 banned banned phrase 'robust'
+pr.md:3:44 banned banned phrase 'seamless'
+pr.md:3:101 banned banned phrase 'It's worth noting'
+pr.md:3:128 banned banned phrase 'change landed'
+pr.md:3:145 sha raw commit SHA '3f2a9c1'
+pr.md:3:157 banned banned phrase 'leverages exponential'
+pr.md:3:226 contrast false contrast 'isn't just fewer errors, it's'
+pr.md:3:290 filler filler 'Ultimately,'
+```
+
+The Hemingway rewrite below came from the `prompt` path: an agent rewrote the text from the output of `sunrises prompt --voice hemingway pr.md`. The result passes the same preservation checks that `rewrite` applies, and `sunrises check` reports no findings.
+
+```markdown
+## Summary
+
+This PR rewrites the retry logic. It uses exponential backoff, so it should fail less often.
+
+Run `make test` to verify. Retries stop after 5 attempts.
+```
+
+The command, the inline code, and the number 5 are unchanged. The commit SHA and the praise are gone.
+
 ## Install
 
     pip install sunrises
