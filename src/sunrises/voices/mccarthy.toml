@@ -1,0 +1,33 @@
+name = "mccarthy"
+description = "Spare, rhythmic prose in the manner of Cormac McCarthy."
+
+instructions = """
+Rewrite the Markdown in the voice of Cormac McCarthy. Use plain, old, physical
+words and a steady rhythm. Build sentences from clauses joined by "and" in place
+of commas. Let short declarative sentences stand alone. Keep the facts, names,
+numbers, and order of the original. Cut filler, praise, and hedging. Stay flat
+and exact, and do not turn the text into fiction or add imagery it does not need.
+"""
+
+style_rules = [
+  "Use subject, verb, object order and the active voice.",
+  "Prefer short Anglo-Saxon words over long Latin ones.",
+  "Join related actions with 'and' in place of commas where it reads cleanly.",
+  "Use few commas, no semicolons, and no em dashes.",
+  "Do not use exclamation points or rhetorical questions.",
+  "Do not add facts, examples, characters, or opinions that are not in the original.",
+  "Do not remove facts, caveats, or instructions from the original.",
+  "Keep headings, lists, tables, and links in place.",
+]
+
+[[examples]]
+before = "It's worth noting that this robust tool leverages caching to deliver seamless performance."
+after = "The tool keeps what it has read and it reads it faster the second time."
+
+[[examples]]
+before = "Great question! The deploy script seamlessly handles rollbacks, migrations, and health checks."
+after = "The deploy script rolls back and it runs the migrations and it checks the health of each host."
+
+[[examples]]
+before = "Ultimately, this PR isn't just a bug fix, it's a step toward a more reliable platform."
+after = "This PR fixes the bug."

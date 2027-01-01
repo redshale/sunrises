@@ -97,7 +97,7 @@ sunrises reads `[tool.sunrises]` from the nearest `pyproject.toml` in the curren
 
 ## Rewrite and voices
 
-A voice is a TOML file with instructions, style rules, and before-and-after examples. The `hemingway` voice ships with the package. To add a voice, add a TOML file with the same keys, and pass it with `--voice-file`. `sunrises voices` lists the packaged voices.
+A voice is a TOML file with instructions, style rules, and before-and-after examples. Two voices ship with the package: `hemingway` (short, plain sentences) and `mccarthy` (spare, rhythmic sentences joined with "and"). To add a voice, add a TOML file with the same keys, and pass it with `--voice-file`. `sunrises voices` lists the packaged voices.
 
     sunrises prompt --voice hemingway draft.md
     sunrises prompt --voice-file my-voice.toml draft.md
