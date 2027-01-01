@@ -7,7 +7,7 @@ from sunrises.voices import available, build_prompt, load_voice
 
 
 def test_packaged_voices():
-    assert {"hemingway", "mccarthy"} <= set(available())
+    assert {"hemingway", "hitchens", "mccarthy"} <= set(available())
 
 
 @pytest.mark.parametrize("name", available())
